@@ -12,7 +12,6 @@ It connects Java 26.3 to Bedrock 1.26.60 through an embedded translator and adap
 - Optional Bedrock movement physics in Java and Bedrock sessions
 - Player collision, stepping, fluids, gliding, fireworks, riptide, boats and horses
 - Local player entity-push filtering while MoveFix is enabled
-- Ordinary Bedrock skins and capes, including slim arms and HD textures
 - No Fabric, Forge or separate proxy process required
 
 ## Getting started
@@ -52,9 +51,9 @@ Settings are stored in the active game directory under `bedrock-embedded/`.
 | Microsoft / Xbox account | ViaFabricPlus → Bedrock account |
 | Server addresses | Normal multiplayer server list |
 
-MoveFix is disabled by default and can be enabled in either protocol. Bedrock skins and capes are enabled automatically and do not depend on MoveFix.
+MoveFix is disabled by default and can be enabled in either protocol.
 
-This is an experimental integration, not a complete reproduction of the native Bedrock engine. Server corrections and some world and entity states still depend on Java and ViaBedrock. Skin support covers server-provided ordinary textures; persona models, custom 3D geometry and Microsoft wardrobe synchronization are not supported.
+This is an experimental integration, not a complete reproduction of the native Bedrock engine. Server corrections and some world and entity states still depend on Java and ViaBedrock.
 
 ## Credits
 
