@@ -1,0 +1,9 @@
+.work/
+.tests/
+__pycache__/
+*.pyc
+prebuilt/*.jar
+prebuilt/*.zip
+bedrock-embedded/
+logs/
+crash-reports/
