@@ -33,7 +33,7 @@ py build.py --java-home "C:\Java\jdk-25"
 py install.py --minecraft-dir "D:\Minecraft\.minecraft" --java "C:\Java\jdk-25\bin\java.exe"
 ```
 
-After installation, select `26.3-bedrock-vfp-movefix9` to start the game.
+After installation, select `26.3-bedrock-vfp-movefix10` to start the game.
 The installer downloads the official client from Mojang when needed and creates a separate game version.
 
 Open **Multiplayer → ViaFabricPlus** to choose Java or Bedrock. Both modes use the normal server list and direct connection screen. Sign in through **Bedrock account** before joining a Bedrock server.

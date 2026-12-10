@@ -19,13 +19,22 @@ public final class BlockMotion {
     private static Vector stuck=new Vector(0,0,0);
     private static boolean motionFrame;
     private static String dimension;
+    private static LocalPlayer jumpingPlayer;
+    private static String jumpDimension;
+    private static int jumpTick=-1,climbJumpDelay;
+    private static Context jumpContext;
     private BlockMotion() {}
-    public static void clear() {owner=null;tick=-1;stuck=new Vector(0,0,0);motionFrame=false;dimension=null;}
+    public static void clear() {owner=null;tick=-1;stuck=new Vector(0,0,0);motionFrame=false;dimension=null;jumpingPlayer=null;jumpDimension=null;jumpTick=-1;climbJumpDelay=0;jumpContext=null;}
     public static boolean motionFrame(Entity p) {return p==owner && p.tickCount==tick && motionFrame && MoveFixHooks.motionEntity(owner);}
     public static Context begin(Entity p) {
         String world=p.level().dimension().identifier().toString();
-        if(owner!=p || !world.equals(dimension)) {clear();owner=p;dimension=world;}
+        if(owner!=p || !world.equals(dimension)) {stuck=new Vector(0,0,0);owner=p;dimension=world;}
         tick=p.tickCount;motionFrame=false;
+        if(p instanceof LocalPlayer local) {
+            Context context=prepareJump(local);
+            if(context==null) {stuck=new Vector(0,0,0);return null;}
+            motionFrame=true;return context;
+        }
         MotionWorld.Sample sample=MotionWorld.sample(p,p.getBoundingBox().inflate(0,1,0));
         if(sample==null) {stuck=new Vector(0,0,0);return null;}
         motionFrame=true;return context(p,sample.contacts());
@@ -35,16 +44,35 @@ public final class BlockMotion {
         for(int i=0;i<cells.length;i+=4) {
             int x=cells[i],y=cells[i+1],z=cells[i+2],kind=cells[i+3];
             if(x>Math.floor(b.maxX) || x<Math.floor(b.minX) || z>Math.floor(b.maxZ) || z<Math.floor(b.minZ)) continue;
-            if(y==feet) {scaffold|=kind==11;powder|=kind==2&&NativeWorld.boots(p);}
+            if(y==feet) {scaffold|=kind==1||kind==11;powder|=kind==2&&NativeWorld.boots(p);}
             if(y==below) over|=kind==11 || kind==2&&NativeWorld.boots(p);
             if(y==feet && x==(int)Math.floor(p.getX()) && z==(int)Math.floor(p.getZ())) climb|=kind==10;
         }
         return new Context(scaffold,powder,climb,over);
     }
+    /** Sample once before jumping; an accepted scaffold ascent delays later ground jumps. */
+    public static Context prepareJump(LocalPlayer p) {
+        String world=p.level().dimension().identifier().toString();
+        if(jumpingPlayer!=p || !world.equals(jumpDimension)) {
+            jumpingPlayer=p;jumpDimension=world;jumpTick=-1;climbJumpDelay=0;
+        }
+        if(jumpTick==p.tickCount) return jumpContext;
+        jumpTick=p.tickCount;
+        if(climbJumpDelay>0) climbJumpDelay--;
+        MotionWorld.Sample sample=MotionWorld.sample(p,p.getBoundingBox().inflate(0,1,0));
+        jumpContext=sample==null?null:context(p,sample.contacts());
+        if(jumpContext!=null && ascending(p,jumpContext)) climbJumpDelay=10;
+        return jumpContext;
+    }
+    public static boolean groundJumpReady(LocalPlayer p) {prepareJump(p);return climbJumpDelay==0;}
+    public static boolean ascending(LocalPlayer p,Context c) {
+        return p.input.keyPresses.jump() && !p.getAbilities().flying
+                && !(c.overDescendable && p.input.keyPresses.shift()) && (c.scaffold||c.powder);
+    }
     public static Vector blockJump(LocalPlayer p,Context c,Vector v) {
-        if(c.overDescendable && p.isShiftKeyDown()) return new Vector(v.x(),-.15F,v.z());
+        if(c.overDescendable && p.input.keyPresses.shift()) v=new Vector(v.x(),-.15F,v.z());
         if(p.input.keyPresses.jump()) {
-            if(c.scaffold || c.powder) return new Vector(v.x(),.15F,v.z());
+            if(ascending(p,c)) return new Vector(v.x(),.15F,v.z());
             if(c.climb) return new Vector(v.x(),.2F,v.z());
         }
         return v;

@@ -299,9 +299,19 @@ public final class PatchClient {
         return write(c);
     }
     private static byte[] patchPlayer(byte[] bytes) {
-        ClassNode c=read(bytes); int count=0;
-        for(MethodNode m:c.methods) if(m.name.equals("travel")&&m.desc.equals("(L"+VEC+";)V")) {booleanGuard(m,"travel",true);count++;}
-        if(count!=1) throw new IllegalStateException("Player travel hook missing");
+        ClassNode c=read(bytes); int count=0,edge=0;
+        for(MethodNode m:c.methods) {
+            if(m.name.equals("travel")&&m.desc.equals("(L"+VEC+";)V")) {booleanGuard(m,"travel",true);count++;}
+            if(m.name.equals("maybeBackOffFromEdge")&&m.desc.equals("(L"+VEC+";Lnet/minecraft/world/entity/MoverType;)L"+VEC+";")) {
+                InsnList code=new InsnList();LabelNode vanilla=new LabelNode();
+                code.add(new VarInsnNode(Opcodes.ALOAD,0));code.add(new VarInsnNode(Opcodes.ALOAD,1));code.add(new VarInsnNode(Opcodes.ALOAD,2));
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC,COLLISION,"backOffFromEdge","(L"+c.name+";L"+VEC+";Lnet/minecraft/world/entity/MoverType;)L"+VEC+";",false));
+                code.add(new InsnNode(Opcodes.DUP));code.add(new JumpInsnNode(Opcodes.IFNULL,vanilla));code.add(new InsnNode(Opcodes.ARETURN));
+                code.add(vanilla);code.add(new FrameNode(Opcodes.F_SAME1,0,null,1,new Object[]{VEC}));code.add(new InsnNode(Opcodes.POP));
+                m.instructions.insert(code);edge++;
+            }
+        }
+        if(count!=1 || edge!=1) throw new IllegalStateException("Player travel/edge hook missing: "+count+","+edge);
         return write(c);
     }
     private static byte[] patchFirework(byte[] bytes) {

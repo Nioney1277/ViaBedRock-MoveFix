@@ -12,8 +12,7 @@ public final class CollisionResolver {
         return resolve(requested,actor,shapes,step,onGround,Vec3.ZERO);
     }
     public static SweptMovement.MoveResult resolve(Vec3 requested,Box actor,List<Box> shapes,float step,boolean onGround,Vec3 budget) {
-        float squared=requested.x*requested.x+requested.y*requested.y+requested.z*requested.z;
-        if(squared>256.0F) {float length=(float)Math.sqrt(squared);requested=new Vec3(requested.x/length*16,requested.y/length*16,requested.z/length*16);}
+        requested=CollisionQuery.clamp(requested);
         var ordinary=SweptMovement.computeYXZMoveWithDepenetration(requested,actor,shapes,budget);
         boolean horizontal=requested.x!=ordinary.movement.x || requested.z!=ordinary.movement.z;
         boolean downward=requested.y<0 && requested.y!=ordinary.movement.y;

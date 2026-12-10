@@ -7,7 +7,7 @@ import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -68,19 +68,17 @@ public final class MoveFixHooks {
     public static boolean motionEntity(Entity entity) {
         return entity instanceof LivingEntity living && supported(living) || VehicleHooks.active(entity);
     }
-    private static boolean climbing(LocalPlayer p) {
-        BlockState feet=p.level().getBlockState(BlockPos.containing(p.getX(),p.getBoundingBox().minY,p.getZ()));
-        return feet.is(BlockTags.CLIMBABLE) && !feet.is(Blocks.SCAFFOLDING);
-    }
-
     /** Null means retain vanilla's entire input implementation, including its square remap. */
     public static Vec2 input(LocalPlayer player, Vec2 raw) {
         if (!supported(player)) return null;
         if (inputPlayer != player) { inputPlayer = player; slowTicks = 0; }
         Vec2 input = raw.scale(0.98F);
-        if (player.isMovingSlowly() && !player.isInWater() && !player.getAbilities().flying) {
+        boolean waterTravel=player.isInWater() && player.isAffectedByFluids() && !player.getAbilities().flying;
+        if ((player.input.keyPresses.shift() || player.isMovingSlowly() || player.isFallFlying()) && !waterTravel) {
             slowTicks++;
-            float sneak = slowTicks > 2 ? (float) player.getAttributeValue(Attributes.SNEAKING_SPEED) : 0.3F;
+            int swiftSneak=slowTicks>2 ? EnchantmentHelper.getItemEnchantmentLevel(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SWIFT_SNEAK),player.getItemBySlot(EquipmentSlot.LEGS)):0;
+            float sneak=0.3F;
+            if(swiftSneak>0) sneak+=0.15F+0.15F*(swiftSneak-1);
             input = input.scale(Math.clamp(sneak, 0, 1));
         } else { slowTicks = 0; }
         if (player.isUsingItem() && !player.isPassenger())
@@ -90,7 +88,10 @@ public final class MoveFixHooks {
 
     /** Replaces only the velocity-cleanup call inside LivingEntity.aiStep. */
     public static void cleanVelocity(LivingEntity entity, double x, double y, double z) {
-        if (supported(entity)) entity.setDeltaMovement(vector(BedrockMotion.snap(vector(entity.getDeltaMovement()))));
+        if (supported(entity)) {
+            BlockMotion.prepareJump((LocalPlayer)entity);
+            entity.setDeltaMovement(vector(BedrockMotion.snap(vector(entity.getDeltaMovement()))));
+        }
         else entity.setDeltaMovement(x, y, z);
     }
     public static int jumpDelay(int vanilla, LivingEntity entity) { return supported(entity) ? 0 : vanilla; }
@@ -106,19 +107,20 @@ public final class MoveFixHooks {
     }
 
     public static boolean jump(LivingEntity entity) {
-        if (!supported(entity) || entity.isInWater() || entity.isInLava()) return false;
+        if (!supported(entity)) return false;
         LocalPlayer p = (LocalPlayer) entity;
         if(p.getAbilities().flying) return true;
         var swim=FluidMotion.swimmingJump(vector(p.getDeltaMovement()),p.isInWater(),p.isSwimming(),p.isEyeInFluid(FluidTags.WATER),p.getSwimAmount(1F));
         if(swim!=null) {p.setDeltaMovement(vector(swim));return true;}
-        MotionWorld.Sample nativeSample=MotionWorld.sample(p,p.getBoundingBox().inflate(0,1,0));
-        if(nativeSample!=null) {
-            var context=BlockMotion.context(p,nativeSample.contacts());
-            if(context.scaffold() || context.powder()) {
-                Vec3 v=p.getDeltaMovement();p.setDeltaMovement(v.x,context.overDescendable()&&p.isShiftKeyDown()?-.15F:.15F,v.z);p.needsSync=true;return true;
-            }
+        var context=BlockMotion.prepareJump(p);
+        if(context==null) return false;
+        if(BlockMotion.ascending(p,context) || context.climb()) {
+            p.setDeltaMovement(vector(BlockMotion.blockJump(p,context,vector(p.getDeltaMovement()))));p.needsSync=true;return true;
         }
-        if (climbing(p)) { Vec3 v=p.getDeltaMovement(); p.setDeltaMovement(v.x,0.2F,v.z);p.needsSync=true;return true; }
+        if(p.isInWater() || p.isInLava()) {
+            p.setDeltaMovement(vector(vector(p.getDeltaMovement()).add(new BedrockMotion.Vector(0,.04F,0))));return true;
+        }
+        if(!BlockMotion.groundJumpReady(p)) return true;
         float here = p.level().getBlockState(p.blockPosition()).getBlock().getJumpFactor();
         float below = p.level().getBlockState(p.getBlockPosBelowThatAffectsMyMovement()).getBlock().getJumpFactor();
         float factor = here == 1.0F ? below : here;
@@ -137,7 +139,9 @@ public final class MoveFixHooks {
         BedrockMotion.Vector velocity = vector(p.getDeltaMovement()), motionInput = vector(input);
         boolean climbing=context.climb();
         boolean flying=p.getAbilities().flying;
-        if(p.isFallFlying() && !flying && !climbing && !p.isInWater()) {
+        boolean waterTravel=p.isInWater() && p.isAffectedByFluids() && !flying;
+        boolean lavaTravel=p.isInLava() && p.isAffectedByFluids() && !flying;
+        if(p.isFallFlying() && !flying && !climbing && !waterTravel && !lavaTravel) {
             velocity=GlidingMotion.travel(velocity,p.xRotO,p.getXRot(),p.yRotO,p.getYRot(),
                     velocity.y()<0 && p.hasEffect(MobEffects.SLOW_FALLING)?.01F:(float)p.getGravity(),GlidingBoost.prepare(p));
             move(p,velocity); BlockMotion.finish(p); return true;
@@ -146,7 +150,7 @@ public final class MoveFixHooks {
             velocity=FluidMotion.swim(velocity,GlidingMotion.look(p.getXRot(),p.getYRot()).y(),p.isSwimming(),
                     p.input.keyPresses.jump(),flying,p.isEyeInFluid(FluidTags.WATER),!p.isEyeInFluid(FluidTags.WATER),p.input.keyPresses.shift());
         }
-        if(!flying) velocity=BlockMotion.blockJump(p,context,velocity);
+        if(!flying && !waterTravel && !lavaTravel) velocity=BlockMotion.blockJump(p,context,velocity);
         if(climbing) {
             p.resetFallDistance();
         }
@@ -154,19 +158,20 @@ public final class MoveFixHooks {
         if (velocity.y() < 0 && p.hasEffect(MobEffects.SLOW_FALLING)) gravity = Math.min(gravity, 0.01F);
         Integer levitation = p.hasEffect(MobEffects.LEVITATION) ? p.getEffect(MobEffects.LEVITATION).getAmplifier() : null;
         float oldY = (float) p.getY();
-        if (p.isInWater() && p.isAffectedByFluids() && !flying) {
+        if (waterTravel) {
             float depth = (float) p.getAttributeValue(Attributes.WATER_MOVEMENT_EFFICIENCY) * 3;
             BedrockMotion.Water parameters = FluidMotion.water(depth, p.onGround(), p.getSpeed(), .02F, p.hasEffect(MobEffects.DOLPHINS_GRACE)?2.5F:1F, p.isSprinting(), .8F);
             velocity = BedrockMotion.accelerate(velocity, motionInput, parameters.speed(), p.getYRot());
             move(p, velocity);
-            velocity = BedrockMotion.finishWater(vector(p.getDeltaMovement()), parameters.drag(), p.isSwimming(), levitation, -gravity / 16.0F);
+            velocity = BedrockMotion.finishWater(vector(p.getDeltaMovement()), parameters.drag(), p.isSwimming(), levitation, CollisionHooks.gravity(-gravity / 16.0F));
             p.setDeltaMovement(vector(velocity));
             exitFluid(p, oldY);
-        } else if (p.isInLava() && p.isAffectedByFluids() && !flying) {
+        } else if (lavaTravel) {
             velocity = BedrockMotion.accelerate(velocity, motionInput, 0.02F, p.getYRot());
             velocity=new BedrockMotion.Vector(velocity.x(),FluidMotion.lavaClimb(velocity.y(),climbing,p.isShiftKeyDown(),climbing),velocity.z());
             move(p, velocity);
-            p.setDeltaMovement(vector(BedrockMotion.finishLava(vector(p.getDeltaMovement()), -gravity / 4.0F)));
+            p.setDeltaMovement(vector(BedrockMotion.finishLava(vector(p.getDeltaMovement()), CollisionHooks.gravity(-gravity / 4.0F))));
+            p.resetFallDistance();
             exitFluid(p, oldY);
         } else {
             BlockPos below = BlockPos.containing(p.getX(), p.getBoundingBox().minY - 0.1F, p.getZ());
@@ -191,13 +196,7 @@ public final class MoveFixHooks {
     }
     /** Called instead of vanilla's liquid impulse, once per jump attempt. */
     public static boolean liquidJump(LivingEntity entity) {
-        if(!supported(entity)) return false;
-        LocalPlayer p=(LocalPlayer)entity;
-        if(p.getAbilities().flying) return true;
-        var v=vector(p.getDeltaMovement());
-        var swim=FluidMotion.swimmingJump(v,p.isInWater(),p.isSwimming(),p.isEyeInFluid(FluidTags.WATER),p.getSwimAmount(1F));
-        p.setDeltaMovement(vector(swim!=null?swim:v.add(new BedrockMotion.Vector(0,.04F,0))));
-        return true;
+        return jump(entity);
     }
     public static void firework(LivingEntity entity,Vec3 vanilla) {
         if(supported(entity) && GlidingBoost.alreadyApplied(entity)) return;
@@ -216,8 +215,10 @@ public final class MoveFixHooks {
     }
     private static void exitFluid(LocalPlayer player, float oldY) {
         Vec3 v = player.getDeltaMovement();
-        if (player.horizontalCollision && player.isFree(v.x, v.y + 0.6F - player.getY() + oldY, v.z))
-            player.setDeltaMovement(v.x, 0.3F, v.z);
+        if (!player.horizontalCollision) return;
+        double y=v.y + 0.6F - player.getY() + oldY;
+        Boolean free=CollisionHooks.isFree(player,new Vec3(v.x,y,v.z));
+        if (free!=null?free:player.isFree(v.x,y,v.z)) player.setDeltaMovement(v.x, 0.3F, v.z);
     }
     private static void move(LocalPlayer p, BedrockMotion.Vector v) {
         p.setDeltaMovement(vector(v));

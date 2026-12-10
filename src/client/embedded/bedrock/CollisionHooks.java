@@ -5,9 +5,13 @@ import java.util.HashSet;
 import java.util.Set;
 import embedded.bedrock.collision.Box;
 import embedded.bedrock.collision.CollisionResolver;
+import embedded.bedrock.collision.CollisionQuery;
+import embedded.bedrock.collision.SneakEdgePhysics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,14 +38,48 @@ public final class CollisionHooks {
         float result=SpecialMotion.gravity(gravity,ordinary);gravity=null;return result;
     }
     private static Box box(AABB b) {return Box.fromNativeBounds(b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ);}
+    private static AABB bounds(Box b) {return new AABB(b.minX,b.minY,b.minZ,b.maxX,b.maxY,b.maxZ);}
     private static boolean finite(Box b) {return Float.isFinite(b.minX+b.minY+b.minZ+b.maxX+b.maxY+b.maxZ);}
+    public static Boolean isFree(Entity entity,Vec3 delta) {
+        Box target=box(entity.getBoundingBox()).offset(delta.x,delta.y,delta.z);
+        if(!target.isValid() || !finite(target)) return null;
+        var shapes=collect(entity,bounds(target));
+        if(shapes==null) return null;
+        for(Box shape:shapes) if(shape.intersects(target)) return false;
+        return !entity.level().containsAnyLiquid(bounds(target));
+    }
+    public static Vec3 backOffFromEdge(Player player,Vec3 delta,MoverType type) {
+        if(player!=moving || !(player instanceof LocalPlayer p) || !MoveFixHooks.supported(p)) return null;
+        if(type!=MoverType.SELF && type!=MoverType.PLAYER) return null;
+        if(!Double.isFinite(delta.x+delta.y+delta.z) || delta.lengthSqr()>64*64) return null;
+        var submitted=CollisionQuery.clamp(new embedded.bedrock.collision.Vec3(delta.x,delta.y,delta.z));
+        if(!p.onGround() || !p.input.keyPresses.shift())
+            return new Vec3(submitted.x,submitted.y,submitted.z);
+        Box actor=box(p.getBoundingBox());
+        if(!actor.isValid()) return null;
+        float step=StepHeight.resolve(MoveFixSettings.bedrockSession(),p.maxUpStep());
+        var shapes=collect(p,bounds(CollisionQuery.buildCollisionQuery(actor,submitted,step)));
+        if(shapes==null) return null;
+        var result=SneakEdgePhysics.resolve(actor,shapes,submitted,step);
+        Vec3 velocity=p.getDeltaMovement();
+        p.setDeltaMovement(result.clearX()?0:velocity.x,velocity.y,result.clearZ()?0:velocity.z);
+        return new Vec3(result.movement().x,result.movement().y,result.movement().z);
+    }
     public static Vec3 collide(Entity entity,Vec3 delta) {
         if(entity!=moving || moving==null || !MoveFixHooks.motionEntity(moving)) return null;
         Entity p=moving;
         Box actor=box(p.getBoundingBox());
         if(!actor.isValid() || !Double.isFinite(delta.x+delta.y+delta.z) || delta.lengthSqr()>64*64) return null;
         float step=VehicleHooks.active(p) ? VehicleHooks.stepHeight(p) : StepHeight.resolve(MoveFixSettings.bedrockSession(),p.maxUpStep());
-        AABB query=p.getBoundingBox().expandTowards(delta).expandTowards(0,step,0).inflate(1e-6);
+        var submitted=CollisionQuery.clamp(new embedded.bedrock.collision.Vec3(delta.x,delta.y,delta.z));
+        AABB query=bounds(CollisionQuery.buildCollisionQuery(actor,submitted,step));
+        var shapes=collect(p,query);
+        if(shapes==null) return null;
+        var result=CollisionResolver.resolve(submitted,actor,shapes,step,p.onGround(),VehicleHooks.active(p)?new embedded.bedrock.collision.Vec3(.1F,.1F,.1F):embedded.bedrock.collision.Vec3.ZERO);
+        solved=true;
+        return new Vec3(result.movement.x,result.movement.y,result.movement.z);
+    }
+    private static ArrayList<Box> collect(Entity p,AABB query) {
         ArrayList<Box> shapes=new ArrayList<>();
         MotionWorld.Sample sample=MotionWorld.sample(p,query);
         if(sample==null) return null;
@@ -67,9 +105,7 @@ public final class CollisionHooks {
             Box converted=box(b);if(!finite(converted)) return null;if(converted.isValid()) shapes.add(converted);
         }
         if(shapes.size()>4096) return null;
-        var result=CollisionResolver.resolve(new embedded.bedrock.collision.Vec3(delta.x,delta.y,delta.z),actor,shapes,step,p.onGround(),VehicleHooks.active(p)?new embedded.bedrock.collision.Vec3(.1F,.1F,.1F):embedded.bedrock.collision.Vec3.ZERO);
-        solved=true;
-        return new Vec3(result.movement.x,result.movement.y,result.movement.z);
+        return shapes;
     }
     public static boolean restitute(Entity entity,BlockState state,boolean x,boolean z,Vec3 resolved) {
         if(entity!=moving || moving==null || !solved || !MoveFixHooks.motionEntity(moving)) return false;
