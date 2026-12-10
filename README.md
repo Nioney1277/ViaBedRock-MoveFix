@@ -35,7 +35,7 @@ py install.py --minecraft-dir "D:\Minecraft\.minecraft" --java "C:\Java\jdk-25\b
 ```
 
 The generated version uses the standard `.minecraft/versions/` layout and works with launchers such as HMCL that support custom versions and Java 25. Refresh your launcher and select `26.3-bedrock-vfp-movefix8`.
-The build generates the patcher and translator locally. The installer downloads the official client from Mojang when needed and creates a separate version. This repository contains source and required reference data, without client JARs or prebuilt downloads.
+The installer downloads the official client from Mojang when needed and creates a separate launcher version.
 
 Open **Multiplayer → ViaFabricPlus** to choose Java or Bedrock. Both modes use the normal server list and direct connection screen. Sign in through **Bedrock account** before joining a Bedrock server.
 
@@ -55,18 +55,6 @@ Settings are stored in the active game directory under `bedrock-embedded/`.
 MoveFix is disabled by default and can be enabled in either protocol. Bedrock skins and capes are enabled automatically and do not depend on MoveFix.
 
 This is an experimental integration, not a complete reproduction of the native Bedrock engine. Server corrections and some world and entity states still depend on Java and ViaBedrock. Skin support covers server-provided ordinary textures; persona models, custom 3D geometry and Microsoft wardrobe synchronization are not supported.
-
-See [the detailed guide](README-zh.md) and [validation notes](VALIDATION.md) for supported behavior and testing limits. Windows launcher startup, rendered skins and live server gameplay have not been verified on a Windows machine.
-
-## Building
-
-Install **JDK 25** and **Python 3.10 or later**, then run:
-
-```sh
-python3 build.py --java-home /path/to/jdk-25
-```
-
-The build downloads the pinned translator and Minecraft dependencies, then writes the installer payload to `prebuilt/`. Run `install.py` to generate a launcher version locally.
 
 ## Credits
 

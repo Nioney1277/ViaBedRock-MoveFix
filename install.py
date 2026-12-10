@@ -69,7 +69,7 @@ def install(minecraft_dir, java, original=None):
         info.pop("downloads", None)
         info["type"] = "release"
         (output / (VERSION + ".json")).write_text(json.dumps(info, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        shutil.copy2(ROOT / "README-zh.md", output / "BEDROCK-README.md")
+        shutil.copy2(ROOT / "README.md", output / "BEDROCK-README.md")
         output.rename(destination)
     print("Installed: " + str(destination))
     print("Refresh your launcher, select " + VERSION + ", then Multiplayer → ViaFabricPlus")
