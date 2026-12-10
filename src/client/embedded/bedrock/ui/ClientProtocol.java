@@ -2,8 +2,8 @@ package embedded.bedrock.ui;
 
 import java.util.Locale;
 import embedded.bedrock.ClientSettings;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
+import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.resources.Identifier;
 
 /** Versions actually supported by this embedded client. */
 public enum ClientProtocol {
@@ -15,7 +15,10 @@ public enum ClientProtocol {
     ClientProtocol(String title, String transport, boolean bedrock) {
         this.title = title; this.transport = transport; this.bedrock = bedrock;
     }
-    public Item icon() { return bedrock ? Items.BEDROCK : Items.GRASS_BLOCK; }
+    public SpriteId icon() {
+        return new SpriteId(Identifier.withDefaultNamespace("textures/atlas/blocks.png"),
+                Identifier.withDefaultNamespace(bedrock ? "block/bedrock" : "block/grass_block_side"));
+    }
     public boolean selected() { return ClientSettings.bedrock() == bedrock; }
     public boolean favorite() { return ClientSettings.favorite(bedrock); }
     public boolean matches(String query) {

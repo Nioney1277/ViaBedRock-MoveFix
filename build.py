@@ -80,7 +80,7 @@ def main():
         with zipfile.ZipFile(upstream) as source:
             for entry in source.infolist():
                 if entry.filename.startswith("org/objectweb/asm/") and not entry.is_dir(): z.writestr(entry.filename, source.read(entry))
-    manifest = {"minecraft": "26.3", "bedrock": "1.26.60", "features": ["Bedrock ordinary skins and capes", "ViaFabricPlus UI port", "Disable Java entity crowding impulses for the local player", "Navro special player and vehicle motion", "Bedrock step height", "Protocol switch", "NetherNet server list", "BedRock MoveFix in Java and Bedrock", "Native block shapes"], "movefix_revision": 8,
+    manifest = {"minecraft": "26.3", "bedrock": "1.26.60", "features": ["Menu-safe protocol icons", "Bedrock ordinary skins and capes", "ViaFabricPlus UI port", "Disable Java entity crowding impulses for the local player", "Navro special player and vehicle motion", "Bedrock step height", "Protocol switch", "NetherNet server list", "BedRock MoveFix in Java and Bedrock", "Native block shapes"], "movefix_revision": 9,
                 "navro_reference": "a1cd1cd955cbb8ae236198ac4a174c9404282dab",
                 "navro_special_reference": "88715c790f234dc981b0bd37250806e0f404bf80",
                 "ui_reference": {"ViaFabricPlus": "5880ff386a83a075c6d4eacc6fe469daef686ba6", "ViaFabricPlus-Bedrock": "34251db3aa05eb106982dfa6a4b39dfb61bac6c1"}, "upstream_build": 2063, "upstream_url": UPSTREAM_URL,

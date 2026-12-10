@@ -57,6 +57,7 @@ def main():
         subprocess.run([javac, "--release", "25", "-cp", cp, "-d", str(classes)] + [str(p) for p in (ROOT / "tests").glob("*.java") if p.name != "BedrockSkinTest.java"], check=True)
         native_temp = run / "native-temp"; native_temp.mkdir()
         cmd = [java, "-Xverify:all", "-Djava.awt.headless=true", "-Djava.io.tmpdir=" + str(native_temp), "-cp", os.pathsep.join([str(classes), cp])]
+        subprocess.run(cmd + ["ProtocolIconTest"], check=True, timeout=60)
         subprocess.run(cmd + ["EndpointTest"], check=True, timeout=30)
         subprocess.run(cmd + ["MoveFixTest"], check=True, timeout=30)
         subprocess.run(cmd + ["CollisionTest"], check=True, timeout=30)

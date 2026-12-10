@@ -2,7 +2,7 @@
  * Adapted from ViaFabricPlus ProtocolSlot.
  * Copyright (C) 2021-2026 Florian Reuth, RK_01/RaphiMC and the original authors.
  * Copyright (C) 2023-2026 ViaVersion and contributors. GPL-3.0-or-later.
- * Local adaptation: use native item icons and this client's protocol descriptors.
+ * Local adaptation: use native atlas icons and this client's protocol descriptors.
  */
 package embedded.bedrock.ui;
 
@@ -14,7 +14,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.CommonColors;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.renderer.RenderPipelines;
 
 public final class ProtocolSlot extends VFPListEntry {
     private static final int ICON_SIZE = 16;
@@ -35,7 +35,8 @@ public final class ProtocolSlot extends VFPListEntry {
     @Override public void mappedRender(GuiGraphicsExtractor context, int width, int height) {
         boolean selectable = screen.selectable(), selected = protocol.selected();
         if (selected && selectable) context.fill(0, 0, width, height, 0x4058A6FF);
-        context.item(new ItemStack(protocol.icon()), SLOT_MARGIN, (height - ICON_SIZE) / 2);
+        context.blitSprite(RenderPipelines.GUI_TEXTURED, context.getSprite(protocol.icon()),
+                SLOT_MARGIN, (height - ICON_SIZE) / 2, ICON_SIZE, ICON_SIZE);
         var font = Minecraft.getInstance().font;
         int color = !selectable ? CommonColors.GRAY : selected ? VFPScreen.ACCENT_COLOR : -1;
         int centeredY = height / 2 - font.lineHeight / 2;

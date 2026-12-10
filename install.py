@@ -11,7 +11,7 @@ import tempfile
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "26.3-bedrock-vfp-movefix8"
+VERSION = "26.3-bedrock-vfp-movefix9"
 META_URL = "https://piston-meta.mojang.com/v1/packages/d435b2abfa93b5c4170d29db9c1b1b07d82d4e51/26.3.json"
 META_SHA1 = "d435b2abfa93b5c4170d29db9c1b1b07d82d4e51"
 CLIENT_SHA1 = "e877b6a07acd633fb3bb475002175cec036e7b87"

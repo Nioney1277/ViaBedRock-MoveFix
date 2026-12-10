@@ -2,8 +2,7 @@
 .tests/
 __pycache__/
 *.pyc
-prebuilt/*.jar
-prebuilt/*.zip
+prebuilt/
 bedrock-embedded/
 logs/
 crash-reports/
