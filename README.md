@@ -3,7 +3,7 @@
 [![License](https://img.shields.io/github/license/Nioney1277/ViaBedRock-MoveFix?style=flat-square)](LICENSE)
 
 ViaBedRock-MoveFix is a free and open-source experimental Minecraft Java client integration with Bedrock connectivity and movement physics.
-It connects Java 26.3 to Bedrock 1.26.60 through an embedded translator and adapts movement calculations from [Navro](https://github.com/Nioney1277/Navro).
+It connects Java 26.3 to Bedrock 1.26.60 through an embedded translator.
 
 ## Features
 
@@ -58,7 +58,6 @@ This is an experimental integration, not a complete reproduction of the native B
 ## Credits
 
 - [Nioney1277](https://github.com/Nioney1277)
-- [Navro](https://github.com/Nioney1277/Navro) — movement and collision reference
 - [ViaProxy](https://github.com/ViaVersion/ViaProxy) and [ViaBedrock](https://github.com/ViaVersionAddons/ViaBedrock) — embedded protocol translation
 - [ViaFabricPlus](https://github.com/ViaVersion/ViaFabricPlus) and [ViaFabricPlus Bedrock](https://github.com/florianreuth/viafabricplus-bedrock) — adapted interface
 - [Geyser](https://github.com/GeyserMC/Geyser) — referenced collision data
