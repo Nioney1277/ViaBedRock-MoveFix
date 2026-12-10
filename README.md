@@ -34,7 +34,7 @@ py build.py --java-home "C:\Java\jdk-25"
 py install.py --minecraft-dir "D:\Minecraft\.minecraft" --java "C:\Java\jdk-25\bin\java.exe"
 ```
 
-The generated version uses the standard `.minecraft/versions/` layout and works with launchers such as PCL2 and HMCL that support custom versions and Java 25. Refresh your launcher and select `26.3-bedrock-vfp-movefix8`.
+The generated version uses the standard `.minecraft/versions/` layout and works with launchers such as HMCL that support custom versions and Java 25. Refresh your launcher and select `26.3-bedrock-vfp-movefix8`.
 The build generates the patcher and translator locally. The installer downloads the official client from Mojang when needed and creates a separate version. This repository contains source and required reference data, without client JARs or prebuilt downloads.
 
 Open **Multiplayer → ViaFabricPlus** to choose Java or Bedrock. Both modes use the normal server list and direct connection screen. Sign in through **Bedrock account** before joining a Bedrock server.

@@ -1,4 +1,4 @@
-ViaBedRock-MoveFix — PCL2 源码构建说明
+ViaBedRock-MoveFix — 启动器 源码构建说明
 
 要求：64 位 Java 25，Python 3.10 或以上。
 本仓库仅含源码和必要参考数据。先在本地构建补丁，再由安装器生成版本。
@@ -8,7 +8,7 @@ ViaBedRock-MoveFix — PCL2 源码构建说明
    py build.py --java-home "C:\Java\jdk-25"
    py install.py --minecraft-dir "D:\Minecraft\.minecraft" --java "C:\Java\jdk-25\bin\java.exe"
 3. 安装器会从 Mojang 下载官方客户端（若本机已有则复用），生成独立版本。
-4. 在 PCL2 刷新列表并选择 26.3-bedrock-vfp-movefix8。
+4. 在 启动器 刷新列表并选择 26.3-bedrock-vfp-movefix8。
 5. 多人游戏 → ViaFabricPlus → 选择 Java 或基岩版；基岩服务器需先登录 Xbox 账号。
 
 MoveFix：设置 → 常规中开启，默认关闭，两种协议均可启用。
