@@ -13,11 +13,11 @@ It connects Java 26.3 to Bedrock 1.26.60 through an embedded translator and adap
 - Player collision, stepping, fluids, gliding, fireworks, riptide, boats and horses
 - Local player entity-push filtering while MoveFix is enabled
 - Ordinary Bedrock skins and capes, including slim arms and HD textures
-- Launcher-compatible custom versions without Fabric, Forge or a separate proxy process
+- No Fabric, Forge or separate proxy process required
 
 ## Getting started
 
-Install **JDK 25** and **Python 3.10 or later**, then build the source and generate a launcher version:
+Install **JDK 25** and **Python 3.10 or later**, then build and install:
 
 ```sh
 git clone https://github.com/Nioney1277/ViaBedRock-MoveFix.git
@@ -34,8 +34,8 @@ py build.py --java-home "C:\Java\jdk-25"
 py install.py --minecraft-dir "D:\Minecraft\.minecraft" --java "C:\Java\jdk-25\bin\java.exe"
 ```
 
-The generated version uses the standard `.minecraft/versions/` layout and works with launchers such as HMCL that support custom versions and Java 25. Refresh your launcher and select `26.3-bedrock-vfp-movefix8`.
-The installer downloads the official client from Mojang when needed and creates a separate launcher version.
+After installation, select `26.3-bedrock-vfp-movefix8` to start the game.
+The installer downloads the official client from Mojang when needed and creates a separate game version.
 
 Open **Multiplayer → ViaFabricPlus** to choose Java or Bedrock. Both modes use the normal server list and direct connection screen. Sign in through **Bedrock account** before joining a Bedrock server.
 
